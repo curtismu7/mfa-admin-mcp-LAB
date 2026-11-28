@@ -26,7 +26,7 @@ const VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../
 // The Real-or-mock modal's lines (it replaced the long banner): what is simulated, what Live touches, and the one claim that is UNVERIFIED. Writes on or off, and the connection in use, stay on the page (WritesState).
 export const MODE_LINES = {
   mock: "SIMULATED: an in-process mock of PingOne's hosted MCP server and authorization server answers on this machine. The tool catalog is an illustrative sample, not a recording; write tools change only an in-memory fake tenant. Nothing leaves this machine.",
-  real: "LIVE, owner-run: calls go to the real server of the connection you use, with the credentials you saved, and act on it. UNVERIFIED against a real tenant: whether the hosted PingOne server accepts a token from this lab's own sign-in application (docs/live-checks.md).",
+  real: "LIVE, owner-run: calls go to the real server of the connection you use, with the credentials you saved; nothing is simulated. Writes stay blocked until you turn on allow writes for that connection. UNVERIFIED against a real tenant: whether the hosted PingOne server accepts a token from this lab's own sign-in application (docs/live-checks.md).",
 };
 const NAV = [["connections", "Connections"], ["tools", "Tools"], ["raw", "Raw JSON-RPC"], ["audit", "Audit"], ["mcp-first", "MCP first"], ["stories", "Stories"], ["diagram", "Diagram"]];
 const store = {
