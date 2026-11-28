@@ -337,23 +337,27 @@ try {
   {
     const postMode = (source) => fetch(`${base}/api/mode`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ source }) });
     const before = (await (await fetch(`${base}/api/info`)).json()).source;
-    await postMode('real');
-    const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
-    const mpage = await mctx.newPage();
-    await mpage.goto(`${base}/#/connections`);
-    await mpage.locator('[data-testid="mode-modal"][data-mode="real"]').waitFor({ timeout: 60_000 });
-    const modal = mpage.getByTestId('mode-modal');
-    check((await modal.innerText()).includes('REAL') && (await modal.innerText()).includes('UNVERIFIED against a real tenant') && (await mpage.getByTestId('banner').count()) === 0, 'a fresh session opens on the REAL modal (Live server) and has no banner');
-    check(await mpage.evaluate(() => { const r = document.querySelector('[data-testid="mode-modal"]').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.left >= 0 && r.right <= innerWidth; }), 'the modal is centred and fits the 1280px viewport');
-    await mpage.getByTestId('mode-modal-ok').click();
-    check((await mpage.getByTestId('mode-modal').count()) === 0, 'Got it closes the modal');
-    await mpage.reload(); await mpage.getByTestId('mode').waitFor();
-    check((await mpage.getByTestId('mode-modal').count()) === 0, 'a reload in the same session does not show the modal again');
-    await mpage.getByTestId('mode-select').selectOption('mock');
-    await mpage.locator('[data-testid="mode-modal"][data-mode="mock"]').waitFor({ timeout: 10_000 });
-    check((await mpage.getByTestId('mode-modal').innerText()).includes('not a recording') && (await mpage.getByTestId('mode-modal').innerText()).includes('Nothing leaves this machine'), 'switching to Mock shows the MOCK modal, saying the catalog is a sample and nothing leaves the machine');
-    await mctx.close();
-    await postMode(before === 'real' ? 'real' : 'mock');
+    let mctx = null;
+    try {
+      await postMode('real');
+      mctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+      const mpage = await mctx.newPage();
+      await mpage.goto(`${base}/#/connections`);
+      await mpage.locator('[data-testid="mode-modal"][data-mode="real"]').waitFor({ timeout: 60_000 });
+      const modal = mpage.getByTestId('mode-modal');
+      check((await modal.innerText()).includes('REAL') && (await modal.innerText()).includes('UNVERIFIED against a real tenant') && (await mpage.getByTestId('banner').count()) === 0, 'a fresh session opens on the REAL modal (Live server) and has no banner');
+      check(await mpage.evaluate(() => { const r = document.querySelector('[data-testid="mode-modal"]').getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && r.left >= 0 && r.right <= innerWidth; }), 'the modal is centred and fits the 1280px viewport');
+      await mpage.getByTestId('mode-modal-ok').click();
+      check((await mpage.getByTestId('mode-modal').count()) === 0, 'Got it closes the modal');
+      await mpage.reload(); await mpage.getByTestId('mode').waitFor();
+      check((await mpage.getByTestId('mode-modal').count()) === 0, 'a reload in the same session does not show the modal again');
+      await mpage.getByTestId('mode-select').selectOption('mock');
+      await mpage.locator('[data-testid="mode-modal"][data-mode="mock"]').waitFor({ timeout: 10_000 });
+      check((await mpage.getByTestId('mode-modal').innerText()).includes('not a recording') && (await mpage.getByTestId('mode-modal').innerText()).includes('Nothing leaves this machine'), 'switching to Mock shows the MOCK modal, saying the catalog is a sample and nothing leaves the machine');
+    } finally {
+      if (mctx) await mctx.close().catch(() => {});
+      await postMode(before === 'real' ? 'real' : 'mock');
+    }
   }
 
   // a11y (axe) on each page, light then dark
