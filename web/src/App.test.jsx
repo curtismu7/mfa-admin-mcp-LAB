@@ -64,16 +64,37 @@ test("Mock is the default: the page opens on a MOCK modal that says what is simu
   expect(screen.getByTestId("mode-select")).toHaveValue("mock");
 });
 
-test("a Live server shows MOCK until /api/info answers, then REAL; the first mode must not block the second", async () => {
+test("a Live server shows no modal until /api/info answers, then REAL; it never flashes MOCK first", async () => {
   let release;
   const held = new Promise((r) => { release = r; });
   fakeApi({ conns: [conn()], handlers: { "GET /api/info": async (_b, _s, json) => { await held; return json(200, { mode: "live", source: "real", modes: ["mock", "live"], realAvailable: true, realReason: null, live: { available: true } }); } } });
   render(<App />);
-  expect((await screen.findByTestId("mode-modal")).dataset.mode).toBe("mock");
+  await screen.findByTestId("mode");
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
   release();
   await waitFor(() => expect(screen.getByTestId("mode-modal").dataset.mode).toBe("real"));
   expect(screen.getByTestId("mode-modal")).toHaveTextContent("REAL");
   expect(screen.getByTestId("mode")).toHaveTextContent("Mode: live");
+});
+
+test("when /api/info fails the modal stays away instead of claiming MOCK", async () => {
+  fakeApi({ conns: [conn()], handlers: { "GET /api/info": async (_b, _s, json) => json(500, { error: "boom" }) } });
+  render(<App />);
+  await screen.findByTestId("mode");
+  await waitFor(() => expect(screen.getByTestId("mode-select")).toBeInTheDocument());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
+});
+
+test("the modal is suppressed on the Stories page (it opens on its own story panel) and is back on the other pages", async () => {
+  fakeApi({ conns: [conn()] });
+  go("#/stories");
+  render(<App />);
+  await screen.findByTestId("mode");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
+  go("#/connections");
+  expect(await screen.findByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
 });
 
 test("the Mock / Live toggle is in the header of every page, and the modal and chip follow it", async () => {
@@ -85,7 +106,8 @@ test("the Mock / Live toggle is in the header of every page, and the modal and c
     expect(await screen.findByTestId("mode-select")).toBeInTheDocument();
     expect(screen.getByTestId("mode-select")).toBeInTheDocument();
     expect(screen.getByTestId("mode")).toHaveTextContent("Mode: mock");
-    expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
+    if (page === "stories") expect(screen.queryByTestId("mode-modal")).toBeNull();
+    else expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
     expect(screen.queryByTestId("banner")).toBeNull();
   }
   go("#/connections");

@@ -57,6 +57,7 @@ function Shell() {
   const [info, setInfo] = useState(null); // GET /api/info; null = not known yet
   const [defaults, setDefaults] = useState({ envId: null, region: null, piFlowRedirectUri: null }); // the default environment from worker.env, to pre-fill forms, and the placeholder redirect URI
   const [mode, setModeState] = useState("mock");
+  const [infoOk, setInfoOk] = useState(false); // true once /api/info answered: until then (and if it fails) the modal does not guess a mode
   const [refusal, setRefusal] = useState("");
   const [epoch, setEpoch] = useState(0); // bumped by Reset: remounts the page, so the diagram boxes and form fields start over
   const say = useCallback((m) => setMsg(m), []);
@@ -80,6 +81,7 @@ function Shell() {
     api.get("/api/info").then((r) => {
       const i = r.ok ? r.json : { live: { available: false, failed: ["unreachable"], needs: [] } };
       setInfo(i);
+      setInfoOk(r.ok);
       if (r.ok && i.source === "real") setModeState("live"); // the server's mode wins on load
     });
   }, []);
@@ -188,7 +190,7 @@ function Shell() {
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="live">{msg}</p>
       <footer className="foot">No accounts here: this app runs on your machine and holds your connections. UNVERIFIED claims are marked as such; see docs/references.md and docs/live-checks.md.</footer>
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={pageTalkSteps()} />
-      <ModeModal mode={mode === "live" ? "real" : "mock"} lines={MODE_LINES} storageKey="mfaadm-mode" />
+      <ModeModal mode={!infoOk ? null : mode === "live" ? "real" : "mock"} suppress={route.page === "stories"} lines={MODE_LINES} storageKey="mfaadm-mode" />
 
     </>
   );
