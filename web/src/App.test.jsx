@@ -47,7 +47,7 @@ test("Mock is the default: the page opens on a MOCK modal that says what is simu
   expect(modal).toHaveTextContent("MOCK");
   expect(modal).toHaveTextContent(MODE_LINES.mock);
   expect(modal).toHaveTextContent(/not a recording/);
-  expect(modal).toHaveTextContent(/Nothing leaves this machine/);
+  expect(modal).toHaveTextContent(/nothing leaves this machine/);
   expect(screen.queryByTestId("banner")).toBeNull();
   expect(document.querySelector(".banner")).toBeNull();
   const state = await screen.findByTestId("writes-state");

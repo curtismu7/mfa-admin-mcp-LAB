@@ -353,7 +353,7 @@ try {
       check((await mpage.getByTestId('mode-modal').count()) === 0, 'a reload in the same session does not show the modal again');
       await mpage.getByTestId('mode-select').selectOption('mock');
       await mpage.locator('[data-testid="mode-modal"][data-mode="mock"]').waitFor({ timeout: 10_000 });
-      check((await mpage.getByTestId('mode-modal').innerText()).includes('not a recording') && (await mpage.getByTestId('mode-modal').innerText()).includes('Nothing leaves this machine'), 'switching to Mock shows the MOCK modal, saying the catalog is a sample and nothing leaves the machine');
+      check((await mpage.getByTestId('mode-modal').innerText()).includes('not a recording') && (await mpage.getByTestId('mode-modal').innerText()).includes('nothing leaves this machine'), 'switching to Mock shows the MOCK modal, saying the catalog is a sample and nothing leaves the machine');
     } finally {
       if (mctx) await mctx.close().catch(() => {});
       await postMode(before === 'real' ? 'real' : 'mock');
