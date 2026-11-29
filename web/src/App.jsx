@@ -25,7 +25,7 @@ const VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../
 
 // The Real-or-mock modal's lines (it replaced the long banner): what is simulated, what Live touches, and the one claim that is UNVERIFIED. Writes on or off, and the connection in use, stay on the page (WritesState).
 export const MODE_LINES = {
-  mock: "SIMULATED: an in-process mock of PingOne's hosted MCP server and authorization server answers on this machine; its tool catalog is an illustrative sample, not a recording, and write tools change only an in-memory fake tenant. In Mock the page uses only the mock connection, so nothing leaves this machine.",
+  mock: "SIMULATED: an in-process mock of PingOne's hosted MCP server and authorization server answers on this machine; its tool catalog is an illustrative sample, not a recording, and write tools change only an in-memory fake tenant. In Mock the server refuses every saved Live connection, so nothing leaves this machine.",
   real: "LIVE, owner-run: calls go to the real server of the connection you use, with the credentials you saved, and nothing is simulated; writes stay blocked until you allow them for that connection. UNVERIFIED against a real tenant: whether the hosted PingOne server accepts a token from this lab's own sign-in application (docs/live-checks.md).",
 };
 const NAV = [["connections", "Connections"], ["tools", "Tools"], ["raw", "Raw JSON-RPC"], ["audit", "Audit"], ["mcp-first", "MCP first"], ["stories", "Stories"], ["diagram", "Diagram"]];
@@ -90,7 +90,7 @@ function Shell() {
 
   const reload = useCallback(async () => { const r = await api.get("/api/connections"); if (r.ok) setConns(r.json.connections); return r.ok ? r.json.connections : []; }, []);
   const select = useCallback((id) => { setActiveId(id); store.set("mfaadm.active", id); }, []);
-  // The mode decides which saved connections the page works with: Mock uses the in-process mock demo, Live uses the real servers.
+  // The mode decides which saved connections the page works with: Mock uses the in-process mock demo, Live uses the real servers. The server enforces it too (409 mock_mode, app.js).
   const modeConns = conns.filter((c) => (mode === "mock") === isMockConn(c));
   const active = modeConns.find((c) => c.id === activeId) || modeConns[0] || null;
 

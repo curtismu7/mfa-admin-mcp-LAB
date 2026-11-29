@@ -41,6 +41,8 @@ export function createApp({ env = process.env, lab = labAllowedHosts(env), store
   const health = createHealth({ store, env });
   // Live is refused unless every guard in config.js passes. A saved connection to anything but the in-process mock is Live.
   const liveGate = liveRefusal(env);
+  // The run mode decides too: in Mock a saved Live connection is not reached, whatever the guards say.
+  const refuseMock = (res) => res.status(409).json({ error: 'mock_mode', message: 'The lab is in Mock, so it does not reach a saved Live connection. Switch to Real first. Nothing was sent.' });
   const refuseLive = (res) => res.status(403).json({ error: 'live_refused', message: `Live is refused: ${liveGate.failed.join(', ')}. ${liveGate.needs.join(' ')}`, failed: liveGate.failed, needs: liveGate.needs });
   // A short-lived permit for each host the connection can reach, held while one operation on it runs (see netguard.js).
   async function withPermits(conn, fn) {
@@ -103,7 +105,10 @@ export function createApp({ env = process.env, lab = labAllowedHosts(env), store
   const h = (fn, { noNetwork = false } = {}) => async (req, res) => {
     const conn = req.params.id ? store.get(req.params.id) : null;
     if (req.params.id && !conn) return res.status(404).json({ error: 'not_found', message: 'no such connection' });
-    if (conn && !noNetwork && !isMock(conn) && liveGate) return refuseLive(res);
+    if (conn && !noNetwork && !isMock(conn)) {
+      if (liveGate) return refuseLive(res);
+      if (runMode !== 'live') return refuseMock(res); // before the permit below and before any request
+    }
     try {
       if (conn && isMock(conn)) await ensureMock();
       await withPermits(conn, () => fn(req, res, conn));
@@ -150,7 +155,7 @@ export function createApp({ env = process.env, lab = labAllowedHosts(env), store
 
   // ---- connections
   app.get('/api/connections', (_req, res) => res.json({ connections: store.list().map(view) }));
-  setupRouter(app, { fetchImpl, env });
+  setupRouter(app, { fetchImpl, env, runMode: () => runMode });
   app.post('/api/connections', (req, res) => {
     const wantsMock = req.body?.kind === 'pingone' && req.body?.offline === true;
     if (!wantsMock && liveGate) return refuseLive(res);
