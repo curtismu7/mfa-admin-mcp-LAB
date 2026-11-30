@@ -50,14 +50,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #051727;
-    --surface: #172033;
-    --surface-2: #0f2236;
+    --bg: #0b2238;
+    --surface: #1b3450;
+    --surface-2: #142c45;
     --text: #fcfcfc;
     --text-body: #e0e2e4;
-    --muted: #909ea4;          /* 5.9:1 on surface */
-    --border: #909ea4;         /* 5.9:1 on surface */
-    --primary-edge: #909ea4;
+    --muted: #a3b0b6;          /* 5.7:1 on surface */
+    --control-bg: #3b4149;     /* grey; label 10:1, placeholder and border #a3b0b6 4.6:1 on it */
+    --border: #a3b0b6;         /* 5.7:1 on surface */
+    --primary-edge: #a3b0b6;
     --status-warn: #f0b34c;
     --status-info: #8fbcff;
     --shadow-ink: rgba(0, 0, 0, 0.5);
@@ -70,14 +71,15 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #051727;
-  --surface: #172033;
-  --surface-2: #0f2236;
+  --bg: #0b2238;
+  --surface: #1b3450;
+  --surface-2: #142c45;
   --text: #fcfcfc;
   --text-body: #e0e2e4;
-  --muted: #909ea4;
-  --border: #909ea4;
-  --primary-edge: #909ea4;
+  --muted: #a3b0b6;
+  --control-bg: #3b4149;
+  --border: #a3b0b6;
+  --primary-edge: #a3b0b6;
   --status-warn: #f0b34c;
   --status-info: #8fbcff;
   --shadow-ink: rgba(0, 0, 0, 0.5);
@@ -85,7 +87,7 @@
   --focus: #fcfcfc;
   --danger-text: #fca5a5;
   --status-ok: #7fd1a0;
-  --accent-inactive: #6e7681;        /* disabled primary: neutral grey; 4.59:1 vs the light surface, 3.77:1 boundary vs the dark */
+  --accent-inactive: #6e7681;        /* disabled primary: neutral grey; white label 4.59:1; boundary 2.76:1 vs the dark surface (disabled controls are exempt from WCAG 1.4.11; raising it would push the label under 4.5:1) */
   --accent-inactive-gradient: linear-gradient(90deg, #6e7681 55%, #636b74);
 }
 
@@ -142,7 +144,7 @@ textarea,
 select,
 button {
   max-width: 100%;
-  background: var(--surface);
+  background: var(--control-bg, var(--surface));   /* --control-bg is set by the dark theme only (a neutral grey); light keeps the surface fill */
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -200,6 +202,69 @@ button[aria-pressed="true"] {
 .shell-bar :focus-visible {
   outline: 3px solid var(--on-box);
   outline-offset: 2px;
+}
+
+/* Header brand sizing (header standard, 2026-11-24). The only place a brand size is set:
+   labs must not override .shell-brand* sizes in their own CSS (checker rule B1).
+   rem units, so the TopMenu Text-size control scales them. Markup: .shell-brand >
+   .brand-mark + .shell-brand__text > .shell-brand__name + .shell-brand__tag. */
+/* The base size also sits on .shell-brand itself so labs whose brand name is a bare
+   text node (no h1/__name element) get the standard size too; element children with
+   explicit sizes (logos, marks) are unaffected. */
+.shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-size: 1.4rem;
+}
+.shell-brand__text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+}
+/* .shell-bar .shell-brand h1 outranks labs' own `.shell-bar h1 { font-size }` rules
+   (specificity 0-2-1 vs 0-1-1) — the sweep found those overriding the flat brand everywhere. */
+.shell-bar .shell-brand__name,
+.shell-bar .shell-brand h1 {
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.shell-brand__name,
+.shell-brand h1 {
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.shell-brand__tag {
+  font-weight: 400;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.brand-mark {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+/* Flat-brand labs (name in a bare h1 inside .shell-brand) get the same sizing. */
+.shell-brand h1 {
+  margin: 0;
+  color: inherit;
+}
+@media (max-width: 600px) {
+  .shell-bar .shell-brand__name,
+  .shell-bar .shell-brand h1,
+  .shell-brand__name,
+  .shell-brand h1,
+  .shell-brand,
+  .brand-mark {
+    font-size: 1.15rem;
+  }
+  .shell-brand__tag {
+    display: none;
+  }
 }
 
 /* Phone width: no horizontal scroll. Layout grids drop to one column. */
