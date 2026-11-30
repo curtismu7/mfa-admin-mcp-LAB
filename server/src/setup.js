@@ -102,11 +102,14 @@ export function pickMcpServerApp(apps) {
 
 const withPermit = async (host, fn) => { const r = permit(host); try { return await fn(); } finally { r(); } };
 
-export function setupRouter(app, { fetchImpl = fetch, env = process.env } = {}) {
+export function setupRouter(app, { fetchImpl = fetch, env = process.env, runMode = () => 'live' } = {}) {
   const refused = liveRefusal(env);
+  // Check and apply reach the PingOne tenant (OIDC discovery, Management API): only in Live. In Mock they answer 409 before any permit or request.
+  const inMock = (res) => (runMode() === 'live' ? false : res.status(409).json({ error: 'mock_mode', message: 'The lab is in Mock, so Setup does not reach your tenant. Switch to Real first. Nothing was sent.' }));
   app.get('/api/setup/defaults', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json(workerDefaults(env)); });
   // Read-only: check what setup would find/create. No credential handling.
   app.post('/api/setup/check', async (req, res) => {
+    if (inMock(res)) return;
     const w = readWorkerEnv(env);
     const region = String(req.body?.region || w?.region || 'com').toLowerCase().replace(/[^a-z]/g, '');
     const envId = String(req.body?.envId || w?.envId || '');
@@ -121,6 +124,7 @@ export function setupRouter(app, { fetchImpl = fetch, env = process.env } = {}) 
   });
 
   app.post('/api/setup/apply', async (req, res) => {
+    if (inMock(res)) return;
     if (refused) return res.status(403).json({ error: 'live_refused', message: `Live is refused: ${refused.failed.join(', ')}.`, failed: refused.failed });
     const w = readWorkerEnv(env);
     const region = String(req.body?.region || w?.region || 'com').toLowerCase().replace(/[^a-z]/g, '');

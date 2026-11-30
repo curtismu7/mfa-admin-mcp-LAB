@@ -15,7 +15,8 @@ export async function startApp({ env = {}, dir = tmpDir(), mock, now, fetchImpl 
   const theMock = mock || createMock();
   if (!theMock.base) await theMock.start();
   // Live is on by default (no env opt-in since 2026-11-13): most tests drive saved Live connections against loopback stubs. mode.test.js refuses it via a non-loopback bind.
-  const app = createApp({ env: { ...env, MFAADM_DATA_DIR: dir }, store: createStore({ dir }), mock: theMock, now, ...(fetchImpl ? { fetchImpl } : {}) });
+  // The run mode defaults to live here (a test that wants Mock passes MFA_ADMIN_MCP_MODE: 'mock'): a saved Live connection is reached only in Live.
+  const app = createApp({ env: { MFA_ADMIN_MCP_MODE: 'live', ...env, MFAADM_DATA_DIR: dir }, store: createStore({ dir }), mock: theMock, now, ...(fetchImpl ? { fetchImpl } : {}) });
   const srv = await startHttpServer({ port: 0, host: '127.0.0.1', app });
   const origin = `http://127.0.0.1:${srv.port}`;
   async function call(method, p, body, { headers = {}, origin: o = origin, redirect = 'follow' } = {}) {

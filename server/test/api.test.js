@@ -300,7 +300,7 @@ test('presets: banking/opensearch create custom connections; there is no PingOne
 test('preset status: in Live each preset says whether its server answers and how to start it; in Mock nothing is probed', async () => {
   const up = http.createServer((_req, res) => { res.statusCode = 405; res.end(); }); // any HTTP answer counts as running
   await new Promise((r) => up.listen(0, '127.0.0.1', r));
-  const t = await startApp({ env: { MFAADM_BANKING_URL: `http://127.0.0.1:${up.address().port}/mcp`, MFAADM_OPENSEARCH_URL: 'http://127.0.0.1:1/mcp' } });
+  const t = await startApp({ env: { MFA_ADMIN_MCP_MODE: 'mock', MFAADM_BANKING_URL: `http://127.0.0.1:${up.address().port}/mcp`, MFAADM_OPENSEARCH_URL: 'http://127.0.0.1:1/mcp' } });
   try {
     const mock = (await t.call('GET', '/api/presets')).json.presets;
     assert.deepEqual(mock.map((p) => p.running), [null, null], 'the page opens in Mock: no probe');
